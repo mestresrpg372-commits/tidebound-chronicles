@@ -19,3 +19,12 @@
 - [ ] Implementar cadastro, edição, revelação e arquivamento de NPCs com campos secretos protegidos no backend.
 - [ ] Implementar criação, publicação, atribuição e resolução de missões principais e secundárias, com objetivos e recompensas sob autoridade do Mestre.
 - [ ] Depois de o Lovable criar o schema/RPCs e regenerar tipos, conectar os módulos à interface de sala e testar isolamento e permissões.
+
+
+## Implementação consolidada no Lovable
+- [ ] Aplicar o prompt mestre: `docs/LOVABLE_MASTER_IMPLEMENTATION_PROMPT.md` (implementação integrada de todos os sistemas, banco/RLS/RPCs, interfaces Mestre/Jogador, realtime e testes).
+- [ ] Atualizar os tipos Supabase pelo Lovable após alterações do banco.
+- [ ] Executar build, lint e testes funcionais com contas de Mestre e Jogador.
+- [ ] Configurar credenciais externas necessárias (Google OAuth e envio real de e-mails, se aplicável).
+
+> O prompt mestre consolida e ordena os documentos anteriores. Os módulos só devem ser marcados como concluídos depois de estarem conectados ao banco real e com permissões testadas.
