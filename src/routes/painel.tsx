@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { meQuery, myInvitesQuery, roomsQuery, ROOM_STATUS_LABEL, INVITE_STATUS_LABEL } from "@/lib/rpg-queries";
+import { meQuery, myInvitesQuery, roomsQuery, roomQuery, roomMembersQuery, roomInvitesQuery, ROOM_STATUS_LABEL, INVITE_STATUS_LABEL } from "@/lib/rpg-queries";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +39,7 @@ function Dashboard() {
   const [showCreate, setShowCreate] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState("");
+  const [manageRoomId, setManageRoomId] = useState("");
   const [roomName, setRoomName] = useState("");
   const [roomDescription, setRoomDescription] = useState("");
   const [roomRules, setRoomRules] = useState("");
@@ -48,6 +49,9 @@ function Dashboard() {
   const me = useQuery(meQuery);
   const rooms = useQuery({ ...roomsQuery, enabled: !!me.data });
   const invites = useQuery({ ...myInvitesQuery, enabled: !!me.data && !me.data?.isMaster });
+  const managedRoom = useQuery({ ...roomQuery(manageRoomId), enabled: !!manageRoomId && isMaster });
+  const managedMembers = useQuery({ ...roomMembersQuery(manageRoomId), enabled: !!manageRoomId && isMaster });
+  const managedInvites = useQuery({ ...roomInvitesQuery(manageRoomId), enabled: !!manageRoomId && isMaster });
   const isMaster = !!me.data?.isMaster;
   const roomList = rooms.data ?? [];
   const pendingInvites = (invites.data ?? []).filter((invite) => invite.status === "pending");
@@ -91,6 +95,34 @@ function Dashboard() {
       await queryClient.invalidateQueries({ queryKey: ["rooms"] });
     },
     onError: (error) => toast.error(error.message || "Não foi possível registrar o convite."),
+  });
+
+  const updateRoomStatus = useMutation({
+    mutationFn: async (status: "active" | "paused" | "ended") => {
+      if (!manageRoomId) throw new Error("Selecione uma campanha.");
+      const { error } = await supabase.from("rooms").update({ status }).eq("id", manageRoomId);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Estado da campanha atualizado.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["rooms"] }),
+        queryClient.invalidateQueries({ queryKey: ["room", manageRoomId] }),
+      ]);
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível atualizar a campanha."),
+  });
+
+  const revokeInvite = useMutation({
+    mutationFn: async (inviteId: string) => {
+      const { error } = await supabase.from("room_invites").update({ status: "revoked" }).eq("id", inviteId).eq("room_id", manageRoomId);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Convite cancelado.");
+      await queryClient.invalidateQueries({ queryKey: ["room", manageRoomId, "invites"] });
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível cancelar o convite."),
   });
 
   const respondInvite = useMutation({
@@ -206,6 +238,52 @@ function Dashboard() {
                 <SectionHeading title={isMaster ? "Gerenciar campanhas" : "Minhas campanhas"} subtitle={isMaster ? "Cada sala é um mundo sob sua autoridade narrativa." : "Entre nas salas e acompanhe o estado de cada campanha."} action={isMaster ? <Button onClick={() => setShowCreate(true)} className="gap-2"><Plus className="size-4" />Nova campanha</Button> : undefined} />
                 <div className="relative max-w-md"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar campanha..." className="pl-9" /></div>
                 <RoomGrid rooms={visibleRooms} emptyTitle="Nenhuma campanha encontrada" emptyText={isMaster ? "Crie uma sala para dar início a uma nova história." : "Você ainda não participa de nenhuma campanha."} />
+                {isMaster && roomList.length > 0 && (
+                  <div className="space-y-5 rounded-2xl border border-primary/20 bg-card/70 p-5 sm:p-6">
+                    <div>
+                      <h3 className="font-display text-lg font-bold">Central de gestão da campanha</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">Selecione uma sala para consultar participantes, convites e controlar seu estado.</p>
+                    </div>
+                    <div className="max-w-md space-y-2">
+                      <Label htmlFor="manage-room">Campanha selecionada</Label>
+                      <select id="manage-room" value={manageRoomId} onChange={(e) => setManageRoomId(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                        <option value="">Escolha uma campanha...</option>
+                        {roomList.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+                      </select>
+                    </div>
+                    {manageRoomId && (
+                      <>
+                        {managedRoom.isLoading ? <LoadingLine /> : managedRoom.data && (
+                          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background/60 p-4">
+                            <div>
+                              <p className="font-semibold">{managedRoom.data.name}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">Estado atual: {ROOM_STATUS_LABEL[managedRoom.data.status] ?? managedRoom.data.status}</p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              {managedRoom.data.status !== "active" && <Button size="sm" variant="outline" disabled={updateRoomStatus.isPending} onClick={() => updateRoomStatus.mutate("active")}>Ativar</Button>}
+                              {managedRoom.data.status === "active" && <Button size="sm" variant="outline" disabled={updateRoomStatus.isPending} onClick={() => updateRoomStatus.mutate("paused")}>Pausar</Button>}
+                              {managedRoom.data.status !== "ended" && <Button size="sm" variant="destructive" disabled={updateRoomStatus.isPending} onClick={() => updateRoomStatus.mutate("ended")}>Encerrar</Button>}
+                            </div>
+                          </div>
+                        )}
+                        <div className="grid gap-5 xl:grid-cols-2">
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between"><h4 className="font-display font-semibold">Participantes</h4><span className="text-xs text-muted-foreground">{managedMembers.data?.length ?? 0} registro(s)</span></div>
+                            {managedMembers.isLoading ? <LoadingLine /> : (managedMembers.data ?? []).length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Ainda não há jogadores nesta campanha.</p> : (
+                              <div className="space-y-2">{managedMembers.data!.map((member) => <div key={member.user_id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background/50 px-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{member.profiles?.display_name || "Aventureiro"}</p><p className="text-xs text-muted-foreground">Entrou em {new Date(member.joined_at).toLocaleDateString("pt-BR")}</p></div><span className={`rounded-full border px-2 py-1 text-[10px] ${member.status === "active" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-amber-500/30 bg-amber-500/10 text-amber-300"}`}>{member.status === "active" ? "Ativo" : "Suspenso"}</span></div>)}</div>
+                            )}
+                          </div>
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between"><h4 className="font-display font-semibold">Convites enviados</h4><Button size="sm" variant="outline" onClick={() => { setSelectedRoom(manageRoomId); setShowInvite(true); }}>Novo convite</Button></div>
+                            {managedInvites.isLoading ? <LoadingLine /> : (managedInvites.data ?? []).length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Nenhum convite registrado nesta campanha.</p> : (
+                              <div className="space-y-2">{managedInvites.data!.map((invite) => <div key={invite.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/50 px-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{invite.email}</p><p className="text-xs text-muted-foreground">{INVITE_STATUS_LABEL[invite.status] ?? invite.status} · {new Date(invite.created_at).toLocaleDateString("pt-BR")}</p></div>{invite.status === "pending" && <Button size="sm" variant="ghost" disabled={revokeInvite.isPending} onClick={() => revokeInvite.mutate(invite.id)}>Cancelar</Button>}</div>)}</div>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </section>
             )}
 
