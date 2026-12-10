@@ -86,6 +86,7 @@ function AuthPage() {
         {sent ? (
           <p className="mt-4 text-sm text-muted-foreground">{sent}</p>
         ) : (
+          <>
           {mode !== "forgot" && !sent && (
             <>
               <Button type="button" variant="outline" className="mt-6 w-full" onClick={signInWithGoogle} disabled={busy}>
@@ -116,6 +117,7 @@ function AuthPage() {
               {mode === "signin" ? "Entrar" : mode === "signup" ? "Cadastrar" : "Enviar link"}
             </Button>
           </form>
+          </>
         )}
         <div className="mt-6 flex flex-col gap-2 text-sm">
           {mode !== "signin" && <button type="button" className="text-primary hover:underline" onClick={() => { setMode("signin"); setSent(null); }}>Já tenho conta</button>}
