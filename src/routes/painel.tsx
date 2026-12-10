@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Anchor, Bell, BookOpen, Compass, Crown, DoorOpen, Globe2, LogOut,
   Menu, Plus, Search, Shield, Ship, Sparkles, Users, X, Waves,
@@ -115,11 +115,11 @@ function Dashboard() {
     navigate({ to: "/auth", replace: true });
   }
 
-  if (me.isLoading) return <div className="grid min-h-screen place-items-center bg-background text-muted-foreground"><div className="text-center"><Waves className="mx-auto mb-3 size-8 animate-pulse text-primary" /><p>Preparando sua jornada...</p></div></div>;
-  if (!me.data) {
-    navigate({ to: "/auth", replace: true });
-    return null;
-  }
+  useEffect(() => {
+    if (!me.isLoading && !me.data) navigate({ to: "/auth", replace: true });
+  }, [me.isLoading, me.data, navigate]);
+
+  if (me.isLoading || !me.data) return <div className="grid min-h-screen place-items-center bg-background text-muted-foreground"><div className="text-center"><Waves className="mx-auto mb-3 size-8 animate-pulse text-primary" /><p>Preparando sua jornada...</p></div></div>;
 
   const navItems = isMaster
     ? [
