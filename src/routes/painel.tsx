@@ -92,7 +92,10 @@ function Dashboard() {
     onSuccess: async () => {
       toast.success("Convite registrado na campanha.");
       setInviteEmail(""); setShowInvite(false);
-      await queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["rooms"] }),
+        queryClient.invalidateQueries({ queryKey: ["room", selectedRoom, "invites"] }),
+      ]);
     },
     onError: (error) => toast.error(error.message || "Não foi possível registrar o convite."),
   });
