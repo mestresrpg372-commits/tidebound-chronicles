@@ -268,6 +268,7 @@ export type Database = {
         Args: { _accept: boolean; _invite: string }
         Returns: undefined
       }
+      user_room_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
       app_role: "master" | "player"

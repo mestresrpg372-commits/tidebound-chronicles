@@ -8,6 +8,13 @@
       "when": 1796346589920,
       "tag": "0000_foundation_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796870311551,
+      "tag": "0001_restrict_profiles_read",
+      "breakpoints": true
     }
   ]
 }
