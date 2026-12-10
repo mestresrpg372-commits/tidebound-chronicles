@@ -11,3 +11,11 @@
 - [ ] Aplicar no Lovable: `docs/lovable-character-system-implementation.md` (banco, RLS, RPCs e fluxos de personagens).
 - [ ] Aplicar no Lovable: `docs/lovable-world-systems-implementation.md` (crônicas, locais/mapa, organizações, viagens, relógio, missões, raças e envelhecimento).
 - [ ] Depois que o banco e os tipos forem gerados pelo Lovable, conectar as interfaces reais de Mestre e Jogador e validar permissões.
+
+
+## Funcionalidades solicitadas — próxima entrega
+- [ ] Aplicar no Lovable: `docs/lovable-campaign-delete-npcs-missions.md` (exclusão segura de campanhas, NPCs e missões principais/secundárias).
+- [ ] Implementar confirmação digitando o nome antes de apagar uma campanha.
+- [ ] Implementar cadastro, edição, revelação e arquivamento de NPCs com campos secretos protegidos no backend.
+- [ ] Implementar criação, publicação, atribuição e resolução de missões principais e secundárias, com objetivos e recompensas sob autoridade do Mestre.
+- [ ] Depois de o Lovable criar o schema/RPCs e regenerar tipos, conectar os módulos à interface de sala e testar isolamento e permissões.
