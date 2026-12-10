@@ -47,12 +47,12 @@ function Dashboard() {
   const [search, setSearch] = useState("");
 
   const me = useQuery(meQuery);
+  const isMaster = !!me.data?.isMaster;
   const rooms = useQuery({ ...roomsQuery, enabled: !!me.data });
-  const invites = useQuery({ ...myInvitesQuery, enabled: !!me.data && !me.data?.isMaster });
+  const invites = useQuery({ ...myInvitesQuery, enabled: !!me.data && !isMaster });
   const managedRoom = useQuery({ ...roomQuery(manageRoomId), enabled: !!manageRoomId && isMaster });
   const managedMembers = useQuery({ ...roomMembersQuery(manageRoomId), enabled: !!manageRoomId && isMaster });
   const managedInvites = useQuery({ ...roomInvitesQuery(manageRoomId), enabled: !!manageRoomId && isMaster });
-  const isMaster = !!me.data?.isMaster;
   const roomList = rooms.data ?? [];
   const pendingInvites = (invites.data ?? []).filter((invite) => invite.status === "pending");
   const visibleRooms = useMemo(
