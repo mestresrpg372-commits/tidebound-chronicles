@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-r
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Anchor, ArrowLeft, BookOpen, Crown, Globe2, ScrollText, Shield, Ship, Users, Waves } from "lucide-react";
-import { meQuery, roomQuery, roomMembersQuery, ROOM_STATUS_LABEL } from "@/lib/rpg-queries";
+import { meQuery, roomQuery, roomMembersQuery, roomAuditQuery, ROOM_STATUS_LABEL } from "@/lib/rpg-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +36,10 @@ function CampaignRoom() {
   });
   const members = useQuery({
     ...roomMembersQuery(roomId),
+    enabled: !!membership.data && (membership.data.isMaster || membership.data.isMember),
+  });
+  const audit = useQuery({
+    ...roomAuditQuery(roomId),
     enabled: !!membership.data && (membership.data.isMaster || membership.data.isMember),
   });
 
@@ -88,6 +92,13 @@ function CampaignRoom() {
             <div className="mb-4 flex items-center gap-3"><div className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><Users className="size-5" /></div><div><h2 className="font-display text-lg font-bold">Tripulação</h2><p className="text-xs text-muted-foreground">Participantes desta campanha</p></div></div>
             {members.isLoading ? <p className="text-sm text-muted-foreground">Carregando participantes...</p> : (members.data ?? []).length === 0 ? <p className="text-sm leading-6 text-muted-foreground">Nenhum participante adicional foi registrado nesta sala.</p> : <div className="space-y-3">{members.data!.map((member) => <div key={member.user_id} className="flex items-center justify-between gap-3 border-b border-border pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="truncate text-sm font-medium">{member.profiles?.display_name || "Aventureiro"}</p><p className="text-xs text-muted-foreground">{member.status === "active" ? "Participante ativo" : "Acesso suspenso"}</p></div><span className="text-xs text-muted-foreground">{new Date(member.joined_at).toLocaleDateString("pt-BR")}</span></div>)}</div>}
           </article>
+        </section>
+
+        <section className="space-y-4">
+          <div><h2 className="font-display text-xl font-bold">Registro da campanha</h2><p className="mt-1 text-sm text-muted-foreground">Histórico das alterações registradas no sistema.</p></div>
+          <div className="rounded-xl border border-border bg-card p-5">
+            {audit.isLoading ? <p className="text-sm text-muted-foreground">Carregando histórico...</p> : (audit.data ?? []).length === 0 ? <p className="text-sm leading-6 text-muted-foreground">Ainda não há acontecimentos registrados no histórico desta sala.</p> : <div className="space-y-3">{audit.data!.map((entry) => <div key={entry.id} className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="text-sm font-medium">{entry.action.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-muted-foreground">{entry.entity}</p></div><time className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("pt-BR")}</time></div>)}</div>}
+          </div>
         </section>
 
         <section className="space-y-4">
